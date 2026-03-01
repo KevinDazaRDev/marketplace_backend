@@ -12,6 +12,7 @@ import com.hackerrank.sample.item.model.ItemPicture;
 import com.hackerrank.sample.item.model.ItemVariation;
 import com.hackerrank.sample.item.model.ItemVariationAttribute;
 import com.hackerrank.sample.item.model.ItemVariationPicture;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -52,7 +53,7 @@ public class ItemMapperImpl implements ItemMapper {
 
         response.setPictures(toPictureResponseList(item.getPictures()));
         response.setAttributes(toAttributeResponseList(item.getAttributes()));
-        response.setVariations(toVariationResponseList(item.getVariations()));
+        response.setVariations(toVariationResponseList(item.getVariations(), item.getPriceAmount(), item.getCurrencyId()));
         response.setVariationDefinitions(toVariationDefinitionResponseList(item.getVariations()));
 
         return response;
@@ -73,6 +74,10 @@ public class ItemMapperImpl implements ItemMapper {
 
     @Override
     public ItemVariationResponse toVariationResponse(ItemVariation variation) {
+        return toVariationResponse(variation, null, null);
+    }
+
+    private ItemVariationResponse toVariationResponse(ItemVariation variation, BigDecimal basePriceAmount, String baseCurrencyId) {
         if (variation == null) {
             return null;
         }
@@ -80,8 +85,8 @@ public class ItemMapperImpl implements ItemMapper {
         ItemVariationResponse response = new ItemVariationResponse();
         response.setVariationCode(variation.getVariationCode());
         response.setAvailableQuantity(variation.getAvailableQuantity());
-        response.setPriceAmount(variation.getPriceAmount());
-        response.setCurrencyId(variation.getCurrencyId());
+        response.setPriceAmount(resolveVariationPrice(variation.getPriceAmount(), basePriceAmount));
+        response.setCurrencyId(resolveVariationCurrency(variation.getCurrencyId(), baseCurrencyId));
         response.setAttributes(toVariationAttributeResponseList(variation.getAttributes()));
         response.setPictureIds(toVariationPictureIdList(variation.getPictures()));
         return response;
@@ -119,14 +124,14 @@ public class ItemMapperImpl implements ItemMapper {
         return responses;
     }
 
-    private List<ItemVariationResponse> toVariationResponseList(List<ItemVariation> variations) {
+    private List<ItemVariationResponse> toVariationResponseList(List<ItemVariation> variations, BigDecimal basePriceAmount, String baseCurrencyId) {
         if (variations == null) {
             return new ArrayList<>();
         }
 
         List<ItemVariationResponse> responses = new ArrayList<>();
         for (ItemVariation variation : variations) {
-            responses.add(toVariationResponse(variation));
+            responses.add(toVariationResponse(variation, basePriceAmount, baseCurrencyId));
         }
         return responses;
     }
@@ -192,6 +197,20 @@ public class ItemMapperImpl implements ItemMapper {
         }
 
         return definitions;
+    }
+
+    private BigDecimal resolveVariationPrice(BigDecimal variationPriceAmount, BigDecimal basePriceAmount) {
+        if (variationPriceAmount != null) {
+            return variationPriceAmount;
+        }
+        return basePriceAmount;
+    }
+
+    private String resolveVariationCurrency(String variationCurrencyId, String baseCurrencyId) {
+        if (variationCurrencyId != null && !variationCurrencyId.isBlank()) {
+            return variationCurrencyId;
+        }
+        return baseCurrencyId;
     }
 
     private String toDisplayName(String technicalName) {
