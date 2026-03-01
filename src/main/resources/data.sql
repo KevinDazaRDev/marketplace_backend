@@ -62,7 +62,7 @@ INSERT INTO item_pictures (picture_code, url, position, item_id) VALUES
 ('PIC-ITEM-0001-FRONT', 'https://cdn.example.com/items/MLA-ITEM-0001/front.jpg', 1, 'MLA-ITEM-0001'),
 ('PIC-ITEM-0001-BACK',  'https://cdn.example.com/items/MLA-ITEM-0001/back.jpg',  2, 'MLA-ITEM-0001'),
 ('PIC-ITEM-0001-SIDE',  'https://cdn.example.com/items/MLA-ITEM-0001/side.jpg',  3, 'MLA-ITEM-0001');
-a
+
 -- ----------------------------
 -- ITEM VARIATIONS
 -- ----------------------------
