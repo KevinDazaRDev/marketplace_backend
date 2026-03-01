@@ -74,9 +74,11 @@ public class Item {
     private List<ItemPicture> pictures = new ArrayList<>();
 
     @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @OrderColumn(name = "attribute_order")
     private List<ItemAttribute> attributes = new ArrayList<>();
 
     @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @OrderColumn(name = "variation_order")
     private List<ItemVariation> variations = new ArrayList<>();
 
     // --- Constructors ---

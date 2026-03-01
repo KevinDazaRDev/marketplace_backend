@@ -50,10 +50,10 @@ INSERT INTO items (
 -- ----------------------------
 -- ITEM ATTRIBUTES (global)
 -- ----------------------------
-INSERT INTO item_attributes (name, value_name, item_id) VALUES
-('BRAND', 'Apple', 'MLA-ITEM-0001'),
-('MODEL', 'iPhone 15', 'MLA-ITEM-0001'),
-('INTERNAL_STORAGE', '128 GB', 'MLA-ITEM-0001');
+INSERT INTO item_attributes (attribute_order, name, value_name, item_id) VALUES
+(0, 'BRAND', 'Apple', 'MLA-ITEM-0001'),
+(1, 'MODEL', 'iPhone 15', 'MLA-ITEM-0001'),
+(2, 'INTERNAL_STORAGE', '128 GB', 'MLA-ITEM-0001');
 
 -- ----------------------------
 -- ITEM PICTURES
@@ -66,56 +66,56 @@ INSERT INTO item_pictures (picture_code, url, position, item_id) VALUES
 -- ----------------------------
 -- ITEM VARIATIONS
 -- ----------------------------
-INSERT INTO item_variations (variation_code, available_quantity, price_amount, currency_id, item_id) VALUES
-('VAR-ITEM-0001-BLACK-128', 80, 1299.99, 'USD', 'MLA-ITEM-0001'),
-('VAR-ITEM-0001-BLUE-256',  70, 1399.99, 'USD', 'MLA-ITEM-0001');
+INSERT INTO item_variations (variation_order, variation_code, available_quantity, price_amount, currency_id, item_id) VALUES
+(0, 'VAR-ITEM-0001-BLACK-128', 80, 1299.99, 'USD', 'MLA-ITEM-0001'),
+(1, 'VAR-ITEM-0001-BLUE-256',  70, 1399.99, 'USD', 'MLA-ITEM-0001');
 
 -- ----------------------------
 -- VARIATION ATTRIBUTES
 -- ----------------------------
-INSERT INTO item_variation_attributes (name, value_name, variation_id)
-SELECT 'COLOR', 'Black', v.id
+INSERT INTO item_variation_attributes (attribute_order, name, value_name, variation_id)
+SELECT 0, 'COLOR', 'Black', v.id
 FROM item_variations v
 WHERE v.variation_code = 'VAR-ITEM-0001-BLACK-128';
 
-INSERT INTO item_variation_attributes (name, value_name, variation_id)
-SELECT 'STORAGE', '128 GB', v.id
+INSERT INTO item_variation_attributes (attribute_order, name, value_name, variation_id)
+SELECT 1, 'STORAGE', '128 GB', v.id
 FROM item_variations v
 WHERE v.variation_code = 'VAR-ITEM-0001-BLACK-128';
 
-INSERT INTO item_variation_attributes (name, value_name, variation_id)
-SELECT 'COLOR', 'Blue', v.id
+INSERT INTO item_variation_attributes (attribute_order, name, value_name, variation_id)
+SELECT 0, 'COLOR', 'Blue', v.id
 FROM item_variations v
 WHERE v.variation_code = 'VAR-ITEM-0001-BLUE-256';
 
-INSERT INTO item_variation_attributes (name, value_name, variation_id)
-SELECT 'STORAGE', '256 GB', v.id
+INSERT INTO item_variation_attributes (attribute_order, name, value_name, variation_id)
+SELECT 1, 'STORAGE', '256 GB', v.id
 FROM item_variations v
 WHERE v.variation_code = 'VAR-ITEM-0001-BLUE-256';
 
 -- ----------------------------
 -- VARIATION PICTURES (bridge)
 -- ----------------------------
-INSERT INTO item_variation_pictures (variation_id, picture_id)
-SELECT v.id, p.id
+INSERT INTO item_variation_pictures (picture_order, variation_id, picture_id)
+SELECT 0, v.id, p.id
 FROM item_variations v
 JOIN item_pictures p ON p.picture_code = 'PIC-ITEM-0001-FRONT'
 WHERE v.variation_code = 'VAR-ITEM-0001-BLACK-128';
 
-INSERT INTO item_variation_pictures (variation_id, picture_id)
-SELECT v.id, p.id
+INSERT INTO item_variation_pictures (picture_order, variation_id, picture_id)
+SELECT 1, v.id, p.id
 FROM item_variations v
 JOIN item_pictures p ON p.picture_code = 'PIC-ITEM-0001-SIDE'
 WHERE v.variation_code = 'VAR-ITEM-0001-BLACK-128';
 
-INSERT INTO item_variation_pictures (variation_id, picture_id)
-SELECT v.id, p.id
+INSERT INTO item_variation_pictures (picture_order, variation_id, picture_id)
+SELECT 0, v.id, p.id
 FROM item_variations v
 JOIN item_pictures p ON p.picture_code = 'PIC-ITEM-0001-FRONT'
 WHERE v.variation_code = 'VAR-ITEM-0001-BLUE-256';
 
-INSERT INTO item_variation_pictures (variation_id, picture_id)
-SELECT v.id, p.id
+INSERT INTO item_variation_pictures (picture_order, variation_id, picture_id)
+SELECT 1, v.id, p.id
 FROM item_variations v
 JOIN item_pictures p ON p.picture_code = 'PIC-ITEM-0001-BACK'
 WHERE v.variation_code = 'VAR-ITEM-0001-BLUE-256';

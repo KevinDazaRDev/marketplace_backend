@@ -30,9 +30,11 @@ public class ItemVariation {
     private Item item;
 
     @OneToMany(mappedBy = "variation", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderColumn(name = "attribute_order")
     private List<ItemVariationAttribute> attributes = new ArrayList<>();
 
     @OneToMany(mappedBy = "variation", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderColumn(name = "picture_order")
     private List<ItemVariationPicture> pictures = new ArrayList<>();
 
     // --- Constructors ---
