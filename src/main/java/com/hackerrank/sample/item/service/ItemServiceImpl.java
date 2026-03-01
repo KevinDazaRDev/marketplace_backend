@@ -6,18 +6,19 @@ import com.hackerrank.sample.item.mapper.ItemMapper;
 import com.hackerrank.sample.item.model.Item;
 import com.hackerrank.sample.item.repository.ItemRepository;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service("itemService")
 public class ItemServiceImpl implements ItemService {
 
-    @Autowired
-    private ItemRepository itemRepository;
+    private final ItemRepository itemRepository;
+    private final ItemMapper itemMapper;
 
-    @Autowired
-    private ItemMapper itemMapper;
+    public ItemServiceImpl(ItemRepository itemRepository, ItemMapper itemMapper) {
+        this.itemRepository = itemRepository;
+        this.itemMapper = itemMapper;
+    }
 
     @Override
     @Transactional(readOnly = true)
