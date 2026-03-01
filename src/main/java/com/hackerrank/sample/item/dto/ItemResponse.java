@@ -1,5 +1,6 @@
 package com.hackerrank.sample.item.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.hackerrank.sample.item.model.ItemCondition;
 import com.hackerrank.sample.item.model.ItemStatus;
 import java.math.BigDecimal;
@@ -29,6 +30,9 @@ public class ItemResponse {
     private List<ItemPictureResponse> pictures = new ArrayList<>();
     private List<ItemAttributeResponse> attributes = new ArrayList<>();
     private List<ItemVariationResponse> variations = new ArrayList<>();
+
+    @JsonProperty("variation_definitions")
+    private List<VariationDefinitionResponse> variationDefinitions = new ArrayList<>();
 
     // --- Constructors ---
     public ItemResponse() {
@@ -201,5 +205,13 @@ public class ItemResponse {
 
     public void setVariations(List<ItemVariationResponse> variations) {
         this.variations = variations;
+    }
+
+    public List<VariationDefinitionResponse> getVariationDefinitions() {
+        return variationDefinitions;
+    }
+
+    public void setVariationDefinitions(List<VariationDefinitionResponse> variationDefinitions) {
+        this.variationDefinitions = variationDefinitions;
     }
 }

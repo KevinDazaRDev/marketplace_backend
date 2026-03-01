@@ -5,6 +5,7 @@ import com.hackerrank.sample.item.dto.ItemPictureResponse;
 import com.hackerrank.sample.item.dto.ItemResponse;
 import com.hackerrank.sample.item.dto.ItemVariationAttributeResponse;
 import com.hackerrank.sample.item.dto.ItemVariationResponse;
+import com.hackerrank.sample.item.dto.VariationDefinitionResponse;
 import com.hackerrank.sample.item.model.Item;
 import com.hackerrank.sample.item.model.ItemAttribute;
 import com.hackerrank.sample.item.model.ItemPicture;
@@ -12,7 +13,12 @@ import com.hackerrank.sample.item.model.ItemVariation;
 import com.hackerrank.sample.item.model.ItemVariationAttribute;
 import com.hackerrank.sample.item.model.ItemVariationPicture;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -47,6 +53,7 @@ public class ItemMapperImpl implements ItemMapper {
         response.setPictures(toPictureResponseList(item.getPictures()));
         response.setAttributes(toAttributeResponseList(item.getAttributes()));
         response.setVariations(toVariationResponseList(item.getVariations()));
+        response.setVariationDefinitions(toVariationDefinitionResponseList(item.getVariations()));
 
         return response;
     }
@@ -104,7 +111,8 @@ public class ItemMapperImpl implements ItemMapper {
         List<ItemAttributeResponse> responses = new ArrayList<>();
         for (ItemAttribute attribute : attributes) {
             ItemAttributeResponse response = new ItemAttributeResponse();
-            response.setName(attribute.getName());
+            response.setTechnicalName(attribute.getName());
+            response.setName(toDisplayName(attribute.getName()));
             response.setValueName(attribute.getValueName());
             responses.add(response);
         }
@@ -131,7 +139,8 @@ public class ItemMapperImpl implements ItemMapper {
         List<ItemVariationAttributeResponse> responses = new ArrayList<>();
         for (ItemVariationAttribute attribute : attributes) {
             ItemVariationAttributeResponse response = new ItemVariationAttributeResponse();
-            response.setName(attribute.getName());
+            response.setTechnicalName(attribute.getName());
+            response.setName(toDisplayName(attribute.getName()));
             response.setValueName(attribute.getValueName());
             responses.add(response);
         }
@@ -150,5 +159,62 @@ public class ItemMapperImpl implements ItemMapper {
             }
         }
         return pictureIds;
+    }
+
+    private List<VariationDefinitionResponse> toVariationDefinitionResponseList(List<ItemVariation> variations) {
+        if (variations == null) {
+            return new ArrayList<>();
+        }
+
+        Map<String, Set<String>> definitionValues = new LinkedHashMap<>();
+
+        for (ItemVariation variation : variations) {
+            if (variation.getAttributes() == null) {
+                continue;
+            }
+            for (ItemVariationAttribute attribute : variation.getAttributes()) {
+                if (attribute == null || attribute.getName() == null) {
+                    continue;
+                }
+                definitionValues
+                        .computeIfAbsent(attribute.getName(), key -> new LinkedHashSet<>())
+                        .add(attribute.getValueName());
+            }
+        }
+
+        List<VariationDefinitionResponse> definitions = new ArrayList<>();
+        for (Map.Entry<String, Set<String>> entry : definitionValues.entrySet()) {
+            VariationDefinitionResponse definition = new VariationDefinitionResponse();
+            definition.setTechnicalName(entry.getKey());
+            definition.setName(toDisplayName(entry.getKey()));
+            definition.setValueNames(new ArrayList<>(entry.getValue()));
+            definitions.add(definition);
+        }
+
+        return definitions;
+    }
+
+    private String toDisplayName(String technicalName) {
+        if (technicalName == null || technicalName.isBlank()) {
+            return technicalName;
+        }
+
+        String normalized = technicalName.trim().toLowerCase(Locale.ROOT).replace('_', ' ');
+        String[] parts = normalized.split("\\s+");
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < parts.length; i++) {
+            String part = parts[i];
+            if (part.isEmpty()) {
+                continue;
+            }
+            result.append(Character.toUpperCase(part.charAt(0)));
+            if (part.length() > 1) {
+                result.append(part.substring(1));
+            }
+            if (i < parts.length - 1) {
+                result.append(' ');
+            }
+        }
+        return result.toString();
     }
 }
