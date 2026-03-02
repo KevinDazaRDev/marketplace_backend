@@ -51,8 +51,30 @@ class ItemRepositoryIntegrationTest {
     }
 
     @Test
+    void findItemDetailByVariationCode_shouldLoadFullGraph_whenVariationExists() {
+        Optional<Item> result = itemRepository.findItemDetailByVariationCode("VAR-ITEM-0002-BLUE-16-512");
+
+        assertTrue(result.isPresent());
+
+        Item item = result.get();
+        PersistenceUnitUtil persistenceUnitUtil = entityManagerFactory.getPersistenceUnitUtil();
+
+        assertTrue(persistenceUnitUtil.isLoaded(item, "pictures"));
+        assertTrue(persistenceUnitUtil.isLoaded(item, "attributes"));
+        assertTrue(persistenceUnitUtil.isLoaded(item, "variations"));
+        assertFalse(item.getVariations().isEmpty());
+    }
+
+    @Test
     void findItemDetailById_shouldReturnEmpty_whenItemDoesNotExist() {
         Optional<Item> result = itemRepository.findItemDetailById("MLA-ITEM-DOES-NOT-EXIST");
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void findItemDetailByVariationCode_shouldReturnEmpty_whenVariationDoesNotExist() {
+        Optional<Item> result = itemRepository.findItemDetailByVariationCode("VAR-ITEM-DOES-NOT-EXIST");
 
         assertTrue(result.isEmpty());
     }

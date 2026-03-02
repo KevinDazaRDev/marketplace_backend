@@ -1,5 +1,6 @@
 package com.hackerrank.sample.item.controller;
 
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -10,6 +11,7 @@ import com.hackerrank.sample.exception.BadResourceRequestException;
 import com.hackerrank.sample.exception.GlobalExceptionHandler;
 import com.hackerrank.sample.exception.NoSuchResourceFoundException;
 import com.hackerrank.sample.item.dto.ItemAttributeResponse;
+import com.hackerrank.sample.item.dto.ItemPictureResponse;
 import com.hackerrank.sample.item.dto.ItemResponse;
 import com.hackerrank.sample.item.dto.ItemVariationAttributeResponse;
 import com.hackerrank.sample.item.dto.ItemVariationResponse;
@@ -37,8 +39,8 @@ class ItemControllerContractTest {
 
     @Test
     void getItemDetail_shouldReturnDetailContract_whenItemExists() throws Exception {
-        ItemResponse response = createItemResponse("MLA-ITEM-0001", "iPhone 15 128GB Black");
-        when(itemService.getItemDetailById("MLA-ITEM-0001")).thenReturn(response);
+        ItemResponse response = createItemResponse("MLA-ITEM-0001", "iPhone 15 128GB Black", null, false);
+        when(itemService.getItemDetailById("MLA-ITEM-0001", null)).thenReturn(response);
 
         mockMvc.perform(get("/items/{id}", "MLA-ITEM-0001"))
                 .andExpect(status().isOk())
@@ -54,8 +56,44 @@ class ItemControllerContractTest {
     }
 
     @Test
+    void getItemDetail_shouldResolveSelectedVariation_whenVariationCodeProvided() throws Exception {
+        ItemResponse response = createItemResponse(
+                "MLA-ITEM-0001",
+                "iPhone 15 256GB Blue",
+                "VAR-ITEM-0001-BLUE-256",
+                true
+        );
+        when(itemService.getItemDetailById("MLA-ITEM-0001", "VAR-ITEM-0001-BLUE-256")).thenReturn(response);
+
+        mockMvc.perform(get("/items/{id}", "MLA-ITEM-0001").param("variationCode", "VAR-ITEM-0001-BLUE-256"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.selected_variation").value("VAR-ITEM-0001-BLUE-256"))
+                .andExpect(jsonPath("$.variation_resolved").value(true))
+                .andExpect(jsonPath("$.title").value("iPhone 15 256GB Blue"))
+                .andExpect(jsonPath("$.priceAmount").value(1399.99))
+                .andExpect(jsonPath("$.pictures[0].pictureCode").value("PIC-ITEM-0001-BACK"));
+    }
+
+    @Test
+    void getItemDetailByVariationCode_shouldReturnResolvedContract_whenVariationExists() throws Exception {
+        ItemResponse response = createItemResponse(
+                "MLA-ITEM-0001",
+                "iPhone 15 256GB Blue",
+                "VAR-ITEM-0001-BLUE-256",
+                true
+        );
+        when(itemService.getItemDetailByVariationCode("VAR-ITEM-0001-BLUE-256")).thenReturn(response);
+
+        mockMvc.perform(get("/items/variations/{variationCode}", "VAR-ITEM-0001-BLUE-256"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("MLA-ITEM-0001"))
+                .andExpect(jsonPath("$.selected_variation").value("VAR-ITEM-0001-BLUE-256"))
+                .andExpect(jsonPath("$.variation_resolved").value(true));
+    }
+
+    @Test
     void getItemDetail_shouldReturnNotFoundErrorPayload_whenItemDoesNotExist() throws Exception {
-        when(itemService.getItemDetailById("MLA-ITEM-9999"))
+        when(itemService.getItemDetailById("MLA-ITEM-9999", null))
                 .thenThrow(new NoSuchResourceFoundException("No item with given id found."));
 
         mockMvc.perform(get("/items/{id}", "MLA-ITEM-9999"))
@@ -70,7 +108,7 @@ class ItemControllerContractTest {
 
     @Test
     void getItemDetail_shouldReturnBadRequestErrorPayload_whenRequestIsInvalid() throws Exception {
-        when(itemService.getItemDetailById("MLA-ITEM-BAD"))
+        when(itemService.getItemDetailById("MLA-ITEM-BAD", null))
                 .thenThrow(new BadResourceRequestException("Invalid item id format."));
 
         mockMvc.perform(get("/items/{id}", "MLA-ITEM-BAD"))
@@ -85,8 +123,8 @@ class ItemControllerContractTest {
 
     @Test
     void getAllItems_shouldReturnListContract_whenItemsExist() throws Exception {
-        ItemResponse response1 = createItemResponse("MLA-ITEM-0001", "iPhone 15 128GB Black");
-        ItemResponse response2 = createItemResponse("MLA-ITEM-0002", "iPhone 15 256GB Blue");
+        ItemResponse response1 = createItemResponse("MLA-ITEM-0001", "iPhone 15 128GB Black", null, false);
+        ItemResponse response2 = createItemResponse("MLA-ITEM-0002", "iPhone 15 256GB Blue", null, false);
         when(itemService.getAllItems()).thenReturn(List.of(response1, response2));
 
         mockMvc.perform(get("/items"))
@@ -108,15 +146,25 @@ class ItemControllerContractTest {
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
-    private ItemResponse createItemResponse(String id, String title) {
+    private ItemResponse createItemResponse(String id, String title, String selectedVariation, boolean variationResolved) {
         ItemResponse response = new ItemResponse();
         response.setId(id);
         response.setTitle(title);
         response.setPriceAmount(new BigDecimal("1299.99"));
         response.setCurrencyId("USD");
+        response.setSelectedVariation(selectedVariation);
+        response.setVariationResolved(variationResolved);
 
         ItemAttributeResponse itemAttribute = new ItemAttributeResponse("COLOR", "Color", "Black");
         response.setAttributes(List.of(itemAttribute));
+
+        ItemPictureResponse pictureFront = new ItemPictureResponse();
+        pictureFront.setPictureCode("PIC-ITEM-0001-FRONT");
+        pictureFront.setPosition(1);
+        ItemPictureResponse pictureBack = new ItemPictureResponse();
+        pictureBack.setPictureCode("PIC-ITEM-0001-BACK");
+        pictureBack.setPosition(2);
+        response.setPictures(variationResolved ? List.of(pictureBack, pictureFront) : List.of(pictureFront, pictureBack));
 
         ItemVariationResponse variation = new ItemVariationResponse();
         variation.setVariationCode("VAR-ITEM-0001-BLACK-128");
@@ -127,7 +175,18 @@ class ItemControllerContractTest {
                 new ItemVariationAttributeResponse("COLOR", "Color", "Black"),
                 new ItemVariationAttributeResponse("STORAGE", "Storage", "128 GB")
         ));
-        response.setVariations(List.of(variation));
+
+        ItemVariationResponse selected = new ItemVariationResponse();
+        selected.setVariationCode("VAR-ITEM-0001-BLUE-256");
+        selected.setPriceAmount(new BigDecimal("1399.99"));
+        selected.setCurrencyId("USD");
+        selected.setPictureIds(List.of("PIC-ITEM-0001-BACK", "PIC-ITEM-0001-FRONT"));
+        selected.setAttributes(List.of(
+                new ItemVariationAttributeResponse("COLOR", "Color", "Blue"),
+                new ItemVariationAttributeResponse("STORAGE", "Storage", "256 GB")
+        ));
+
+        response.setVariations(List.of(variation, selected));
 
         VariationDefinitionResponse definitionColor = new VariationDefinitionResponse();
         definitionColor.setTechnicalName("COLOR");
@@ -140,6 +199,9 @@ class ItemControllerContractTest {
         definitionStorage.setValueNames(List.of("128 GB", "256 GB"));
 
         response.setVariationDefinitions(List.of(definitionColor, definitionStorage));
+        if (variationResolved) {
+            response.setPriceAmount(new BigDecimal("1399.99"));
+        }
         return response;
     }
 }

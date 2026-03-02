@@ -2,14 +2,18 @@ package com.hackerrank.sample.item.service;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.hackerrank.sample.exception.BadResourceRequestException;
 import com.hackerrank.sample.exception.NoSuchResourceFoundException;
 import com.hackerrank.sample.item.dto.ItemResponse;
 import com.hackerrank.sample.item.mapper.ItemMapper;
 import com.hackerrank.sample.item.model.Item;
+import com.hackerrank.sample.item.model.ItemVariation;
+import com.hackerrank.sample.item.model.ItemVariationAttribute;
 import com.hackerrank.sample.item.repository.ItemRepository;
 import java.util.List;
 import java.util.Optional;
@@ -49,6 +53,27 @@ class ItemServiceImplTest {
     }
 
     @Test
+    void getItemDetailById_shouldSelectVariation_whenVariationCodeProvided() {
+        String itemId = "MLA-ITEM-0001";
+        String variationCode = "VAR-ITEM-0001-BLUE-256";
+        Item item = new Item(itemId);
+        ItemResponse expectedResponse = new ItemResponse();
+        expectedResponse.setId(itemId);
+        expectedResponse.setSelectedVariation(variationCode);
+        expectedResponse.setVariationResolved(true);
+
+        when(itemRepository.findItemDetailById(itemId)).thenReturn(Optional.of(item));
+        when(itemMapper.toResponse(item, variationCode)).thenReturn(expectedResponse);
+
+        ItemResponse result = itemService.getItemDetailById(itemId, variationCode);
+
+        assertSame(expectedResponse, result);
+        assertTrue(result.isVariationResolved());
+        verify(itemRepository).findItemDetailById(itemId);
+        verify(itemMapper).toResponse(item, variationCode);
+    }
+
+    @Test
     void getItemDetailById_shouldThrowNotFound_whenItemDoesNotExist() {
         String itemId = "MLA-ITEM-9999";
         when(itemRepository.findItemDetailById(itemId)).thenReturn(Optional.empty());
@@ -56,6 +81,36 @@ class ItemServiceImplTest {
         assertThrows(NoSuchResourceFoundException.class, () -> itemService.getItemDetailById(itemId));
 
         verify(itemRepository).findItemDetailById(itemId);
+        verifyNoInteractions(itemMapper);
+    }
+
+    @Test
+    void getItemDetailByVariationCode_shouldReturnMappedDto_whenVariationExists() {
+        String variationCode = "VAR-ITEM-0001-BLUE-256";
+        Item item = new Item("MLA-ITEM-0001");
+        ItemResponse expectedResponse = new ItemResponse();
+        expectedResponse.setId("MLA-ITEM-0001");
+        expectedResponse.setSelectedVariation(variationCode);
+        expectedResponse.setVariationResolved(true);
+
+        when(itemRepository.findItemDetailByVariationCode(variationCode)).thenReturn(Optional.of(item));
+        when(itemMapper.toResponse(item, variationCode)).thenReturn(expectedResponse);
+
+        ItemResponse result = itemService.getItemDetailByVariationCode(variationCode);
+
+        assertSame(expectedResponse, result);
+        verify(itemRepository).findItemDetailByVariationCode(variationCode);
+        verify(itemMapper).toResponse(item, variationCode);
+    }
+
+    @Test
+    void getItemDetailByVariationCode_shouldThrowNotFound_whenVariationDoesNotExist() {
+        String variationCode = "VAR-ITEM-UNKNOWN";
+        when(itemRepository.findItemDetailByVariationCode(variationCode)).thenReturn(Optional.empty());
+
+        assertThrows(NoSuchResourceFoundException.class, () -> itemService.getItemDetailByVariationCode(variationCode));
+
+        verify(itemRepository).findItemDetailByVariationCode(variationCode);
         verifyNoInteractions(itemMapper);
     }
 
@@ -104,5 +159,27 @@ class ItemServiceImplTest {
         assertSame(expectedResponses, result);
         verify(itemRepository).findAll();
         verify(itemMapper).toResponseList(items);
+    }
+
+    @Test
+    void getItemDetailById_shouldThrowBadRequest_whenVariationAttributeSchemaIsInconsistent() {
+        String itemId = "MLA-ITEM-0001";
+        Item item = new Item(itemId);
+
+        ItemVariation variation1 = new ItemVariation("VAR-1", 10);
+        variation1.addAttribute(new ItemVariationAttribute("COLOR", "Black"));
+        variation1.addAttribute(new ItemVariationAttribute("STORAGE", "128 GB"));
+        item.addVariation(variation1);
+
+        ItemVariation variation2 = new ItemVariation("VAR-2", 8);
+        variation2.addAttribute(new ItemVariationAttribute("COLOR", "Blue"));
+        item.addVariation(variation2);
+
+        when(itemRepository.findItemDetailById(itemId)).thenReturn(Optional.of(item));
+
+        assertThrows(BadResourceRequestException.class, () -> itemService.getItemDetailById(itemId));
+
+        verify(itemRepository).findItemDetailById(itemId);
+        verifyNoInteractions(itemMapper);
     }
 }
