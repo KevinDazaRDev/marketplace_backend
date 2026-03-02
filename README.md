@@ -11,7 +11,7 @@ Backend API to serve a product detail experience with variation resolution logic
 For simplicity, this implementation models terminal (purchasable) items only. A parent/child catalog structure could be introduced as a future enhancement.
 
 ## Tech Stack
-- Java 21
+- Java 17+ (tested on Java 21)
 - Spring Boot 3
 - Spring Data JPA (Hibernate)
 - H2 (in-memory)
@@ -144,7 +144,7 @@ Global `@ControllerAdvice` returns consistent error payloads:
 
 ## Run
 ### Prerequisites
-- JDK 21 installed and available in `PATH` (`java -version`)
+- JDK 17+ installed and available in `PATH` (`java -version`)
 - Maven 3.9+ installed and available in `PATH` (`mvn -version`)
 
 Note: this repository currently does **not** include Maven Wrapper files (`mvnw`, `mvnw.cmd`), so Maven must be installed locally.
