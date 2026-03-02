@@ -89,4 +89,38 @@ class ItemMapperImplTest {
         assertEquals(1, storageDefinition.getValueNames().size());
         assertTrue(storageDefinition.getValueNames().contains("128 GB"));
     }
+
+    @Test
+    void toResponse_shouldDeduplicatePicturesAndLimitToTen() {
+        Item item = new Item("MLA-ITEM-TEST-2");
+
+        ItemVariation variation = new ItemVariation("VAR-IMG", 10);
+        ItemPicture firstPicture = null;
+
+        for (int i = 1; i <= 12; i++) {
+            String code = "PIC-" + i;
+            ItemPicture picture = new ItemPicture(code, "https://cdn.example.com/" + code + ".jpg");
+            picture.setPosition(i);
+            item.addPicture(picture);
+            variation.addPicture(new ItemVariationPicture(picture));
+            if (i == 1) {
+                firstPicture = picture;
+            }
+        }
+
+        variation.addPicture(new ItemVariationPicture(firstPicture));
+        item.addPicture(firstPicture);
+        item.addVariation(variation);
+
+        ItemResponse response = itemMapper.toResponse(item);
+
+        assertEquals(10, response.getPictures().size());
+        assertEquals("PIC-1", response.getPictures().get(0).getPictureCode());
+        assertEquals(10, response.getPictures().stream().map(p -> p.getPictureCode()).distinct().count());
+
+        List<String> variationPictureIds = response.getVariations().get(0).getPictureIds();
+        assertEquals(10, variationPictureIds.size());
+        assertEquals(10, variationPictureIds.stream().distinct().count());
+        assertEquals("PIC-1", variationPictureIds.get(0));
+    }
 }
