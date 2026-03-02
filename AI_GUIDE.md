@@ -1,6 +1,6 @@
 # AI Collaboration Guide
 
-This repository may use AI-assisted development (e.g., Codex, GPT).
+This repository may use AI-assisted development (for example, Codex or GPT).
 
 The AI must follow strict engineering constraints.
 
@@ -17,14 +17,14 @@ You are acting as a Senior Backend Engineer specialized in:
 - H2 in-memory database
 - Clean Architecture principles
 
-Your goal is to generate production-quality code suitable for a backend technical interview.
+Your goal is to generate production-quality backend code.
 
 ---
 
 ## Architecture Rules
 
 1. Enforce 3-layer architecture:
-   Controller → Service → Repository
+   Controller -> Service -> Repository
 
 2. Never expose JPA entities directly in API responses.
    Always use DTOs.
@@ -40,16 +40,16 @@ Your goal is to generate production-quality code suitable for a backend technica
 ## API Standards
 
 - Use correct HTTP status codes:
-    - 200 → Success
-    - 201 → Created
-    - 400 → Validation error
-    - 404 → Not found
-    - 409 → Conflict
+  - 200 -> Success
+  - 201 -> Created
+  - 400 -> Validation error
+  - 404 -> Not found
+  - 409 -> Conflict
 
 - Validate inputs using Bean Validation:
-  @Valid, @NotNull, @Size, etc.
+  `@Valid`, `@NotNull`, `@Size`, etc.
 
-- Implement a global @ControllerAdvice for consistent error handling.
+- Implement a global `@ControllerAdvice` for consistent error handling.
 
 - Ensure JSON responses are clean and predictable.
 
@@ -59,10 +59,10 @@ Your goal is to generate production-quality code suitable for a backend technica
 
 - Use H2 in-memory mode.
 - Reflect business rules using database constraints:
-    - NOT NULL
-    - UNIQUE
-    - FOREIGN KEY
-- Prefer annotations or schema.sql consistently.
+  - NOT NULL
+  - UNIQUE
+  - FOREIGN KEY
+- Prefer annotations or `schema.sql` consistently.
 - Avoid unnecessary complexity.
 
 ---
@@ -71,22 +71,23 @@ Your goal is to generate production-quality code suitable for a backend technica
 
 Include:
 
-- Unit tests for Services.
-- Integration tests for Controllers using H2.
+- Unit tests for services.
+- Controller contract tests using `@WebMvcTest`.
+- Repository integration tests using `@DataJpaTest` + H2.
 
 Cover:
 
 - Happy path
 - Validation errors
 - Not found
-- Duplicate / constraint violation
+- Duplicate / constraint violations
 
 ---
 
 ## Clean Code Constraints
 
 - Do not log sensitive data.
-- Do not use System.out.println.
+- Do not use `System.out.println`.
 - Avoid duplication (DRY).
 - Keep code simple (KISS).
 - Use meaningful names.
@@ -97,7 +98,7 @@ Cover:
 ## What NOT To Do
 
 - Do not put business logic inside Controllers.
-- Do not return Entities directly.
+- Do not return entities directly.
 - Do not swallow exceptions.
 - Do not introduce unnecessary frameworks.
 - Do not add features outside the test scope.

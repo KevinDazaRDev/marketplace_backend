@@ -1,14 +1,15 @@
 # Database Design
 
 ## Overview
-This document describes the relational model for the Item Detail backend API.
+This document describes the relational model used by the Item Detail API.
 
 - Persistence: JPA/Hibernate
 - Database: H2 in-memory
-- Goal: represent items, their attributes, pictures, and variations with relational integrity
+- Schema strategy: generated from entities (`spring.jpa.hibernate.ddl-auto=create`)
+- Seed strategy: loaded from `src/main/resources/data.sql`
 
 ## Scope
-The model includes:
+Tables covered:
 
 - `items`
 - `item_pictures`
@@ -51,6 +52,7 @@ erDiagram
 
     ITEM_ATTRIBUTE {
         long id PK
+        int attribute_order
         string name
         string value_name
         string item_id FK
@@ -58,15 +60,22 @@ erDiagram
 
     ITEM_VARIATION {
         long id PK
+        int variation_order
         string variation_code UK
         int available_quantity
         decimal price_amount
+        decimal original_price_amount
+        decimal discount_percent
         string currency_id
+        string title_override
+        string product_identifier_override
+        string description_plain_text_override
         string item_id FK
     }
 
     ITEM_VARIATION_ATTRIBUTE {
         long id PK
+        int attribute_order
         string name
         string value_name
         long variation_id FK
@@ -74,6 +83,7 @@ erDiagram
 
     ITEM_VARIATION_PICTURE {
         long id PK
+        int picture_order
         long variation_id FK
         long picture_id FK
     }
@@ -94,38 +104,41 @@ erDiagram
 - `item_variation_pictures` maps many variations to many pictures.
 
 ## Design Decisions
-### 1. Item vs Variation Attributes
-`item_attributes` stores global metadata for the product.
 
-Examples:
-- Brand
-- Material
+### 1) Global vs Variation Attributes
+- `item_attributes`: product-level metadata (for example: brand, model).
+- `item_variation_attributes`: variant-specific values and selectable dimensions.
 
-`item_variation_attributes` stores configuration-specific values.
+This allows the API to represent base product info and variant combinations without mixing concerns.
 
-Examples:
-- Color
-- Size
+### 2) Variation-Picture Bridge
+`item_variation_pictures` avoids picture duplication and enables reusing picture rows across variants while preserving order.
 
-This separation avoids mixing global and per-variation semantics.
+### 3) Variation Override Model
+`item_variations` stores optional override fields:
 
-### 2. Variation-Picture Bridge Table
-`item_variation_pictures` is modeled as a bridge table instead of duplicating picture rows.
+- `title_override`
+- `product_identifier_override`
+- `description_plain_text_override`
+- `price_amount`
+- `original_price_amount`
+- `discount_percent`
+- `currency_id`
 
-Benefits:
-- No duplicated pictures
-- Referential integrity through foreign keys
-- Better normalization
-- Reuse of the same picture by multiple variations
+These values are resolved in service/mapper logic when a variation is selected.
 
-### 3. Pricing Strategy
-- `items.price_amount` is the base price.
-- `item_variations.price_amount` is an optional override.
-- If variation price is `NULL`, service logic should use item base price.
+### 4) Ordering Columns
+Order is persisted with dedicated columns:
 
-Pricing fallback belongs in the service layer, not the database.
+- `item_attributes.attribute_order`
+- `item_variations.variation_order`
+- `item_variation_attributes.attribute_order`
+- `item_variation_pictures.picture_order`
+
+This supports deterministic response ordering.
 
 ## Constraints
+
 ### Primary Keys
 - `items.id`
 - `item_pictures.id`
@@ -147,20 +160,17 @@ Pricing fallback belongs in the service layer, not the database.
 - `item_variations.variation_code` is unique.
 
 ### Nullability
-- Critical business fields are `NOT NULL` (status, condition, quantities, seller and core identity fields).
-- Optional commercial values (`original_price_amount`, variation `price_amount`) may be `NULL`.
+- Core identity, quantity, status, condition, and seller fields are non-null.
+- Commercial override fields in variations are optional.
 
-## Suggested Indexes
-For query efficiency, add indexes on foreign keys:
+## Runtime Business Rules (outside DB)
+Implemented at service/mapper level:
 
-- `item_pictures(item_id)`
-- `item_attributes(item_id)`
-- `item_variations(item_id)`
-- `item_variation_attributes(variation_id)`
-- `item_variation_pictures(variation_id)`
-- `item_variation_pictures(picture_id)`
+- Variations of the same item must expose a consistent attribute schema (same field names/cardinality).
+- Variation response attributes are normalized to a common schema in API output.
+- Price/currency fallback from variation -> item when variation values are absent.
 
 ## Notes
-- This schema is normalized and interview-friendly.
-- H2 in-memory keeps setup simple and tests isolated.
-- Table and field names in this document are aligned with the JPA model.
+- This schema is normalized and designed for deterministic local development, maintainability, and testability.
+- H2 in-memory keeps setup deterministic for tests and local runs.
+- Documented fields are aligned with current JPA entities and seed data.
