@@ -7,5 +7,9 @@ public interface ItemService {
 
     ItemResponse getItemDetailById(String id);
 
+    ItemResponse getItemDetailById(String id, String variationCode);
+
+    ItemResponse getItemDetailByVariationCode(String variationCode);
+
     List<ItemResponse> getAllItems();
 }

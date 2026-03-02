@@ -34,11 +34,15 @@ public class ItemResponse {
     @JsonProperty("variation_definitions")
     private List<VariationDefinitionResponse> variationDefinitions = new ArrayList<>();
 
-    // --- Constructors ---
+    @JsonProperty("selected_variation")
+    private String selectedVariation;
+
+    @JsonProperty("variation_resolved")
+    private boolean variationResolved;
+
     public ItemResponse() {
     }
 
-    // --- Getters/Setters ---
     public String getId() {
         return id;
     }
@@ -213,5 +217,21 @@ public class ItemResponse {
 
     public void setVariationDefinitions(List<VariationDefinitionResponse> variationDefinitions) {
         this.variationDefinitions = variationDefinitions;
+    }
+
+    public String getSelectedVariation() {
+        return selectedVariation;
+    }
+
+    public void setSelectedVariation(String selectedVariation) {
+        this.selectedVariation = selectedVariation;
+    }
+
+    public boolean isVariationResolved() {
+        return variationResolved;
+    }
+
+    public void setVariationResolved(boolean variationResolved) {
+        this.variationResolved = variationResolved;
     }
 }

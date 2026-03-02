@@ -10,6 +10,8 @@ public interface ItemMapper {
 
     ItemResponse toResponse(Item item);
 
+    ItemResponse toResponse(Item item, String selectedVariationCode);
+
     List<ItemResponse> toResponseList(List<Item> items);
 
     ItemVariationResponse toVariationResponse(ItemVariation variation);

@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -24,7 +25,15 @@ public class ItemController {
     }
 
     @GetMapping("/{id}")
-    public ItemResponse getItemDetailById(@PathVariable String id) {
-        return itemService.getItemDetailById(id);
+    public ItemResponse getItemDetailById(
+            @PathVariable String id,
+            @RequestParam(name = "variationCode", required = false) String variationCode
+    ) {
+        return itemService.getItemDetailById(id, variationCode);
+    }
+
+    @GetMapping("/variations/{variationCode}")
+    public ItemResponse getItemDetailByVariationCode(@PathVariable String variationCode) {
+        return itemService.getItemDetailByVariationCode(variationCode);
     }
 }
