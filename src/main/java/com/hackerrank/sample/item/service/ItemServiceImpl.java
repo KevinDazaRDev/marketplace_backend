@@ -131,12 +131,20 @@ public class ItemServiceImpl implements ItemService {
             return null;
         }
 
+        String firstValidVariationCode = null;
         for (ItemVariation variation : item.getVariations()) {
             if (variation == null || variation.getVariationCode() == null || variation.getVariationCode().isBlank()) {
                 continue;
             }
-            return variation.getVariationCode();
+
+            if (firstValidVariationCode == null) {
+                firstValidVariationCode = variation.getVariationCode();
+            }
+
+            if (variation.getAvailableQuantity() > 0) {
+                return variation.getVariationCode();
+            }
         }
-        return null;
+        return firstValidVariationCode;
     }
 }

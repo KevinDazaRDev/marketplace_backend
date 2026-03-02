@@ -77,6 +77,30 @@ class ItemServiceImplTest {
     }
 
     @Test
+    void getItemDetailById_shouldResolveFirstInStockVariationByDefault_whenFirstVariationHasNoStock() {
+        String itemId = "MLA-ITEM-0001";
+        String outOfStockVariationCode = "VAR-ITEM-0001-BLACK-128";
+        String inStockVariationCode = "VAR-ITEM-0001-BLUE-256";
+
+        Item item = new Item(itemId);
+        item.addVariation(new ItemVariation(outOfStockVariationCode, 0));
+        item.addVariation(new ItemVariation(inStockVariationCode, 7));
+
+        ItemResponse expectedResponse = new ItemResponse();
+        expectedResponse.setId(itemId);
+        expectedResponse.setSelectedVariation(inStockVariationCode);
+        expectedResponse.setVariationResolved(true);
+
+        when(itemRepository.findItemDetailById(itemId)).thenReturn(Optional.of(item));
+        when(itemMapper.toResponse(item, inStockVariationCode)).thenReturn(expectedResponse);
+
+        ItemResponse result = itemService.getItemDetailById(itemId);
+
+        assertSame(expectedResponse, result);
+        verify(itemRepository).findItemDetailById(itemId);
+        verify(itemMapper).toResponse(item, inStockVariationCode);
+    }
+    @Test
     void getItemDetailById_shouldSelectVariation_whenVariationCodeProvided() {
         String itemId = "MLA-ITEM-0001";
         String variationCode = "VAR-ITEM-0001-BLUE-256";
@@ -98,6 +122,28 @@ class ItemServiceImplTest {
         verify(itemMapper).toResponse(item, variationCode);
     }
 
+    @Test
+    void getItemDetailById_shouldTreatBlankVariationCodeAsNotProvided() {
+        String itemId = "MLA-ITEM-0001";
+        String defaultVariationCode = "VAR-ITEM-0001-BLACK-128";
+
+        Item item = new Item(itemId);
+        item.addVariation(new ItemVariation(defaultVariationCode, 5));
+
+        ItemResponse expectedResponse = new ItemResponse();
+        expectedResponse.setId(itemId);
+        expectedResponse.setSelectedVariation(defaultVariationCode);
+        expectedResponse.setVariationResolved(true);
+
+        when(itemRepository.findItemDetailById(itemId)).thenReturn(Optional.of(item));
+        when(itemMapper.toResponse(item, defaultVariationCode)).thenReturn(expectedResponse);
+
+        ItemResponse result = itemService.getItemDetailById(itemId, "   ");
+
+        assertSame(expectedResponse, result);
+        verify(itemRepository).findItemDetailById(itemId);
+        verify(itemMapper).toResponse(item, defaultVariationCode);
+    }
     @Test
     void getItemDetailById_shouldThrowBadRequest_whenVariationDoesNotBelongToItem() {
         String itemId = "MLA-ITEM-0001";
