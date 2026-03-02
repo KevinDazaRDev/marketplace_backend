@@ -25,6 +25,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class ItemMapperImpl implements ItemMapper {
 
+    private static final int MAX_PICTURES_PER_PRODUCT = 10;
+
     @Override
     public ItemResponse toResponse(Item item) {
         if (item == null) {
@@ -97,15 +99,27 @@ public class ItemMapperImpl implements ItemMapper {
             return new ArrayList<>();
         }
 
-        List<ItemPictureResponse> responses = new ArrayList<>();
+        Map<String, ItemPictureResponse> uniquePictures = new LinkedHashMap<>();
         for (ItemPicture picture : pictures) {
+            if (picture == null || picture.getPictureCode() == null || picture.getPictureCode().isBlank()) {
+                continue;
+            }
+
+            if (uniquePictures.containsKey(picture.getPictureCode())) {
+                continue;
+            }
+
             ItemPictureResponse response = new ItemPictureResponse();
             response.setPictureCode(picture.getPictureCode());
             response.setUrl(picture.getUrl());
             response.setPosition(picture.getPosition());
-            responses.add(response);
+            uniquePictures.put(picture.getPictureCode(), response);
+
+            if (uniquePictures.size() == MAX_PICTURES_PER_PRODUCT) {
+                break;
+            }
         }
-        return responses;
+        return new ArrayList<>(uniquePictures.values());
     }
 
     private List<ItemAttributeResponse> toAttributeResponseList(List<ItemAttribute> attributes) {
@@ -157,13 +171,18 @@ public class ItemMapperImpl implements ItemMapper {
             return new ArrayList<>();
         }
 
-        List<String> pictureIds = new ArrayList<>();
+        Set<String> uniquePictureIds = new LinkedHashSet<>();
         for (ItemVariationPicture picture : pictures) {
-            if (picture.getPicture() != null) {
-                pictureIds.add(picture.getPicture().getPictureCode());
+            if (picture == null || picture.getPicture() == null || picture.getPicture().getPictureCode() == null) {
+                continue;
+            }
+
+            uniquePictureIds.add(picture.getPicture().getPictureCode());
+            if (uniquePictureIds.size() == MAX_PICTURES_PER_PRODUCT) {
+                break;
             }
         }
-        return pictureIds;
+        return new ArrayList<>(uniquePictureIds);
     }
 
     private List<VariationDefinitionResponse> toVariationDefinitionResponseList(List<ItemVariation> variations) {
