@@ -197,6 +197,8 @@ For a given item, all variations must expose the same attribute field names (`na
 
 If inconsistent variation schemas are detected, service throws `BadResourceRequestException`.
 
+Strict hardening option: in addition to set equality, validate `distinctCount == totalCount` per variation to reject duplicated attribute fields explicitly.
+
 ## 7.2 Request Validation Rules
 
 - Missing item id -> `NoSuchResourceFoundException`
@@ -213,6 +215,7 @@ Repository methods load full detail graphs with `@EntityGraph` to avoid partial 
 
 Implemented lookups:
 
+- list detail (`findAllDetail`) for `GET /items` to prevent N+1 during DTO mapping.
 - by item id (`findItemDetailById`)
 - by variation code (`findItemDetailByVariationCode`)
 

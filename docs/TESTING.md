@@ -64,6 +64,7 @@ Repository methods use `@EntityGraph` to guarantee this loading strategy.
 
 `ItemRepositoryIntegrationTest` verifies:
 
+- List query (`findAllDetail`) loads the detail graph used by `GET /items`.
 - Query by item id loads required associations.
 - Query by variation code returns the owner item with full detail graph.
 - Missing ids/codes return empty optionals.

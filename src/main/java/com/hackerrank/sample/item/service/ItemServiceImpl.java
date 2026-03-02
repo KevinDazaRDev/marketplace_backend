@@ -69,7 +69,7 @@ public class ItemServiceImpl implements ItemService {
     @Override
     @Transactional(readOnly = true)
     public List<ItemResponse> getAllItems() {
-        List<Item> items = itemRepository.findAll();
+        List<Item> items = itemRepository.findAllDetail();
         for (Item item : items) {
             validateVariationAttributeSchema(item);
         }

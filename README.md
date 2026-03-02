@@ -30,6 +30,7 @@ Main module:
 ## API Endpoints
 1. `GET /items`
 Returns all items as detail responses.
+Uses repository detail graph loading (`findAllDetail` + `@EntityGraph`) to avoid N+1 during mapping.
 
 2. `GET /items/{id}`
 Returns item detail by id.

@@ -227,13 +227,13 @@ class ItemServiceImplTest {
         response2.setId("MLA-ITEM-0002");
         List<ItemResponse> expectedResponses = List.of(response1, response2);
 
-        when(itemRepository.findAll()).thenReturn(items);
+        when(itemRepository.findAllDetail()).thenReturn(items);
         when(itemMapper.toResponseList(items)).thenReturn(expectedResponses);
 
         List<ItemResponse> result = itemService.getAllItems();
 
         assertSame(expectedResponses, result);
-        verify(itemRepository).findAll();
+        verify(itemRepository).findAllDetail();
         verify(itemMapper).toResponseList(items);
     }
 
@@ -242,13 +242,13 @@ class ItemServiceImplTest {
         List<Item> items = List.of();
         List<ItemResponse> expectedResponses = List.of();
 
-        when(itemRepository.findAll()).thenReturn(items);
+        when(itemRepository.findAllDetail()).thenReturn(items);
         when(itemMapper.toResponseList(items)).thenReturn(expectedResponses);
 
         List<ItemResponse> result = itemService.getAllItems();
 
         assertSame(expectedResponses, result);
-        verify(itemRepository).findAll();
+        verify(itemRepository).findAllDetail();
         verify(itemMapper).toResponseList(items);
     }
 
