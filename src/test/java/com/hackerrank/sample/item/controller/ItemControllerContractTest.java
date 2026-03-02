@@ -6,6 +6,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hackerrank.sample.exception.BadResourceRequestException;
+import com.hackerrank.sample.exception.GlobalExceptionHandler;
 import com.hackerrank.sample.exception.NoSuchResourceFoundException;
 import com.hackerrank.sample.item.dto.ItemAttributeResponse;
 import com.hackerrank.sample.item.dto.ItemResponse;
@@ -19,10 +21,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(ItemController.class)
+@Import(GlobalExceptionHandler.class)
 class ItemControllerContractTest {
 
     @Autowired
@@ -50,12 +54,33 @@ class ItemControllerContractTest {
     }
 
     @Test
-    void getItemDetail_shouldReturnNotFound_whenItemDoesNotExist() throws Exception {
+    void getItemDetail_shouldReturnNotFoundErrorPayload_whenItemDoesNotExist() throws Exception {
         when(itemService.getItemDetailById("MLA-ITEM-9999"))
                 .thenThrow(new NoSuchResourceFoundException("No item with given id found."));
 
         mockMvc.perform(get("/items/{id}", "MLA-ITEM-9999"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("No item with given id found."))
+                .andExpect(jsonPath("$.path").value("/items/MLA-ITEM-9999"));
+    }
+
+    @Test
+    void getItemDetail_shouldReturnBadRequestErrorPayload_whenRequestIsInvalid() throws Exception {
+        when(itemService.getItemDetailById("MLA-ITEM-BAD"))
+                .thenThrow(new BadResourceRequestException("Invalid item id format."));
+
+        mockMvc.perform(get("/items/{id}", "MLA-ITEM-BAD"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Invalid item id format."))
+                .andExpect(jsonPath("$.path").value("/items/MLA-ITEM-BAD"));
     }
 
     @Test
