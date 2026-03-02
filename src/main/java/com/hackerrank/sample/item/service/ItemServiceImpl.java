@@ -32,7 +32,11 @@ public class ItemServiceImpl implements ItemService {
                 .orElseThrow(() -> new NoSuchResourceFoundException("No item with given id found."));
 
         validateVariationAttributeSchema(item);
-        return itemMapper.toResponse(item);
+        String defaultVariationCode = resolveDefaultVariationCode(item);
+        if (defaultVariationCode == null) {
+            return itemMapper.toResponse(item);
+        }
+        return itemMapper.toResponse(item, defaultVariationCode);
     }
 
     @Override
@@ -46,6 +50,9 @@ public class ItemServiceImpl implements ItemService {
                 .orElseThrow(() -> new NoSuchResourceFoundException("No item with given id found."));
 
         validateVariationAttributeSchema(item);
+        if (!containsVariationCode(item, variationCode)) {
+            throw new BadResourceRequestException("Variation code " + variationCode + " does not belong to item " + id + ".");
+        }
         return itemMapper.toResponse(item, variationCode);
     }
 
@@ -101,5 +108,35 @@ public class ItemServiceImpl implements ItemService {
                         + " must expose the same attribute fields.");
             }
         }
+    }
+
+    private boolean containsVariationCode(Item item, String variationCode) {
+        if (item == null || item.getVariations() == null || item.getVariations().isEmpty()) {
+            return false;
+        }
+
+        for (ItemVariation variation : item.getVariations()) {
+            if (variation == null || variation.getVariationCode() == null || variation.getVariationCode().isBlank()) {
+                continue;
+            }
+            if (variation.getVariationCode().equals(variationCode)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String resolveDefaultVariationCode(Item item) {
+        if (item == null || item.getVariations() == null || item.getVariations().isEmpty()) {
+            return null;
+        }
+
+        for (ItemVariation variation : item.getVariations()) {
+            if (variation == null || variation.getVariationCode() == null || variation.getVariationCode().isBlank()) {
+                continue;
+            }
+            return variation.getVariationCode();
+        }
+        return null;
     }
 }

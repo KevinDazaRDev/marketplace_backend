@@ -119,7 +119,24 @@ class ItemControllerContractTest {
                 .andExpect(jsonPath("$.error").value("Bad Request"))
                 .andExpect(jsonPath("$.message").value("Invalid item id format."))
                 .andExpect(jsonPath("$.path").value("/items/MLA-ITEM-BAD"));
+    }    @Test
+    void getItemDetail_shouldReturnBadRequest_whenVariationDoesNotBelongToItem() throws Exception {
+        when(itemService.getItemDetailById("MLA-ITEM-0001", "VAR-ITEM-9999-UNKNOWN"))
+                .thenThrow(new BadResourceRequestException(
+                        "Variation code VAR-ITEM-9999-UNKNOWN does not belong to item MLA-ITEM-0001."
+                ));
+
+        mockMvc.perform(get("/items/{id}", "MLA-ITEM-0001").param("variationCode", "VAR-ITEM-9999-UNKNOWN"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value(
+                        "Variation code VAR-ITEM-9999-UNKNOWN does not belong to item MLA-ITEM-0001."
+                ))
+                .andExpect(jsonPath("$.path").value("/items/MLA-ITEM-0001"));
     }
+
 
     @Test
     void getAllItems_shouldReturnListContract_whenItemsExist() throws Exception {

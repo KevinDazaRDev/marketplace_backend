@@ -53,10 +53,35 @@ class ItemServiceImplTest {
     }
 
     @Test
+    void getItemDetailById_shouldResolveFirstVariationByDefault_whenItemHasVariations() {
+        String itemId = "MLA-ITEM-0001";
+        String firstVariationCode = "VAR-ITEM-0001-BLACK-128";
+
+        Item item = new Item(itemId);
+        item.addVariation(new ItemVariation(firstVariationCode, 10));
+        item.addVariation(new ItemVariation("VAR-ITEM-0001-BLUE-256", 7));
+
+        ItemResponse expectedResponse = new ItemResponse();
+        expectedResponse.setId(itemId);
+        expectedResponse.setSelectedVariation(firstVariationCode);
+        expectedResponse.setVariationResolved(true);
+
+        when(itemRepository.findItemDetailById(itemId)).thenReturn(Optional.of(item));
+        when(itemMapper.toResponse(item, firstVariationCode)).thenReturn(expectedResponse);
+
+        ItemResponse result = itemService.getItemDetailById(itemId);
+
+        assertSame(expectedResponse, result);
+        verify(itemRepository).findItemDetailById(itemId);
+        verify(itemMapper).toResponse(item, firstVariationCode);
+    }
+
+    @Test
     void getItemDetailById_shouldSelectVariation_whenVariationCodeProvided() {
         String itemId = "MLA-ITEM-0001";
         String variationCode = "VAR-ITEM-0001-BLUE-256";
         Item item = new Item(itemId);
+        item.addVariation(new ItemVariation(variationCode, 10));
         ItemResponse expectedResponse = new ItemResponse();
         expectedResponse.setId(itemId);
         expectedResponse.setSelectedVariation(variationCode);
@@ -71,6 +96,26 @@ class ItemServiceImplTest {
         assertTrue(result.isVariationResolved());
         verify(itemRepository).findItemDetailById(itemId);
         verify(itemMapper).toResponse(item, variationCode);
+    }
+
+    @Test
+    void getItemDetailById_shouldThrowBadRequest_whenVariationDoesNotBelongToItem() {
+        String itemId = "MLA-ITEM-0001";
+        String variationCode = "VAR-ITEM-9999-UNKNOWN";
+
+        Item item = new Item(itemId);
+        item.addVariation(new ItemVariation("VAR-ITEM-0001-BLACK-128", 10));
+
+        when(itemRepository.findItemDetailById(itemId)).thenReturn(Optional.of(item));
+
+        BadResourceRequestException ex = assertThrows(
+                BadResourceRequestException.class,
+                () -> itemService.getItemDetailById(itemId, variationCode)
+        );
+
+        assertTrue(ex.getMessage().contains("does not belong to item"));
+        verify(itemRepository).findItemDetailById(itemId);
+        verifyNoInteractions(itemMapper);
     }
 
     @Test
